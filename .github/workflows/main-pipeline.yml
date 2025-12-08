@@ -1,0 +1,52 @@
+name: Pipeline de Notification (Test de la fonction Notify)
+
+on:
+  push:
+    branches: [ main ]
+  create:
+    tags: [ 'v*.*.*' ]
+
+jobs:
+  placeholder-jobs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Simuler l'étape de construction et de déploiement
+        # Nous laissons cette ligne pour tester le SUCCÈS d'abord
+        run: echo "La CI/CD s'est terminée avec succès (simulation)" 
+
+  notify:
+    name: Envoyer la notification Discord
+    if: always() 
+    runs-on: ubuntu-latest
+    needs: [placeholder-jobs] 
+
+    steps:
+      - name: Message de SUCCÈS
+        if: success() 
+        env:
+          DISCORD_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          VERSION: ${{ github.ref_name || 'non-taguée' }} 
+        run: |
+          curl -X POST -H "Content-Type: application/json" -d '{
+            "embeds": [{
+              "title": "✅ Déploiement v${{ env.VERSION }} OK",
+              "description": "**La pipeline CI/CD a réussi !**",
+              "color": 3066993, 
+              "footer": {"text": "GitHub Actions"}
+            }]
+          }' ${{ env.DISCORD_URL }}
+
+      - name: Message d'ÉCHEC
+        if: failure() 
+        env:
+          DISCORD_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          VERSION: ${{ github.ref_name || 'non-taguée' }} 
+        run: |
+          curl -X POST -H "Content-Type: application/json" -d '{
+            "embeds": [{
+              "title": "❌ BUILD CASSÉ sur v${{ env.VERSION }}",
+              "description": "**La pipeline CI/CD a échoué !** Vérifiez les logs.",
+              "color": 15158332, 
+              "footer": {"text": "GitHub Actions"}
+            }]
+          }' ${{ env.DISCORD_URL }}
